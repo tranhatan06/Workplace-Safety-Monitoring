@@ -1,0 +1,43 @@
+flowchart LR
+    subgraph SIM["1. Camera Simulator"]
+        EB["EventBridge Rule\n(or Local Script)"]
+        LSIM["Lambda: simulator\n(Python 3.12)"]
+        EB -->|Scheduled / Manual| LSIM
+    end
+
+    subgraph AWS["AWS Academy Learner Lab (Region: us-east-1 | IAM: LabRole)"]
+        subgraph S3BOX["Amazon S3: ppe-safety-monitoring-ACCOUNT-us-east-1"]
+            IN["incoming/{area_id}/\nRaw Site Images"]
+            PROC["processed/\nAnalysis JSON"]
+            DASH["dashboard/\nStatic HTML/JS/Chart.js"]
+        end
+
+        LDET["Lambda: detect_ppe\n(Python 3.12)"]
+        REK["Amazon Rekognition\nDetectProtectiveEquipment\nHEAD / FACE / HAND_COVER"]
+        DDB[("Amazon DynamoDB\nTable: ppe-violations\nPK: area_id | SK: timestamp\nGSI: event-date-index")]
+        SNS["Amazon SNS\nTopic: ppe-safety-alerts"]
+        APIGW["Amazon API Gateway\nGET /stats\nGET /violations?area=..."]
+        LAPI["Lambda: api_stats\n(Python 3.12)"]
+        CW["Amazon CloudWatch\nLogs / Metrics / Alarms"]
+    end
+
+    EMAIL["Safety Officer Email\n(SNS Subscription)"]
+    USER["Web Browser\n(Statistics Dashboard)"]
+
+    LSIM -->|PutObject| IN
+    IN -->|S3 ObjectCreated| LDET
+    LDET -->|Analyze PPE| REK
+    REK -->|PPE Results| LDET
+    LDET -->|PutItem| DDB
+    LDET -->|PutObject JSON| PROC
+    LDET -->|Publish on Violation| SNS
+    SNS -->|Email Alert| EMAIL
+
+    USER -->|Load UI| DASH
+    USER -->|HTTPS + CORS| APIGW
+    APIGW --> LAPI
+    LAPI -->|Query area / date GSI| DDB
+
+    LDET -.->|JSON Logs| CW
+    LAPI -.->|JSON Logs| CW
+    LSIM -.->|JSON Logs| CW
