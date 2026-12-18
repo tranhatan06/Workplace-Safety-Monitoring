@@ -1,0 +1,39 @@
+# AWS credentials & local environment (NEVER commit!)
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
+credentials
+aws-credentials*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Node / Dashboard build artifacts
+node_modules/
+dist/
+.npm/
+
+# AWS SAM / CloudFormation / Lambda packaging artifacts
+.aws-sam/
+samconfig.toml
+*.zip
+build/
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Logs & temporary outputs
+*.log
+tmp/
+*.tmp
+.DS_Store
+Thumbs.db
